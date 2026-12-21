@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="#FFFFFF">
+  <path fill-rule="evenodd" d="M276 284H749A64 64 0 0 1 813 348V677A64 64 0 0 1 749 741H276A64 64 0 0 1 212 677V348A64 64 0 0 1 276 284ZM276 324A24 24 0 0 0 252 348V677A24 24 0 0 0 276 701H749A24 24 0 0 0 773 677V348A24 24 0 0 0 749 324Z"/>
+  <rect x="282" y="330" width="49" height="37" rx="11"/>
+  <rect x="385" y="330" width="49" height="37" rx="11"/>
+  <rect x="488" y="330" width="49" height="37" rx="11"/>
+  <rect x="591" y="330" width="49" height="37" rx="11"/>
+  <rect x="694" y="330" width="49" height="37" rx="11"/>
+  <rect x="282" y="658" width="49" height="37" rx="11"/>
+  <rect x="385" y="658" width="49" height="37" rx="11"/>
+  <rect x="488" y="658" width="49" height="37" rx="11"/>
+  <rect x="591" y="658" width="49" height="37" rx="11"/>
+  <rect x="694" y="658" width="49" height="37" rx="11"/>
+  <path d="M440 406L639 512.5L440 619Z"/>
+</svg>

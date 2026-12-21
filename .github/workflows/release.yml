@@ -1,0 +1,163 @@
+# Pushing a tag such as v1.2.0 builds and tests the app, then publishes a GitHub
+# release with the disk image and the source code of the bundled ffmpeg, and
+# updates the Homebrew cask in filipebatista/homebrew-tap. That last step needs
+# the repository to be public and the secret HOMEBREW_TAP_TOKEN, a token with
+# read and write access to the contents of the tap.
+# Started by hand from the Actions tab, it does the same without the release,
+# and the files are attached to the run.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Build and test the app
+    runs-on: macos-26 # has Xcode 26, needed for the layered icon
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Download ffmpeg
+        run: ./fetch-ffmpeg.sh
+      - name: Build
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: VERSION="${TAG#v}" ./build.sh --dmg
+      - name: Check the bundle
+        run: |
+          app=build/Videosmith.app/Contents
+          codesign --verify --deep --strict build/Videosmith.app
+          lipo "$app/MacOS/Videosmith" -verify_arch arm64 x86_64
+          lipo "$app/MacOS/ffmpeg" -verify_arch arm64 x86_64
+          test -f "$app/Resources/Assets.car"
+          test -f "$app/Resources/Licenses/licenses/GPL-3.0.txt"
+      - name: Install ffmpeg and ffprobe for the tests
+        run: brew install ffmpeg
+      - name: Test
+        run: tests/cli-test.sh
+      - name: Name the disk image after the version
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw build/Videosmith.app/Contents/Info.plist)
+          cp build/Videosmith.dmg "Videosmith-$version.dmg"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app
+          path: Videosmith-*.dmg
+          if-no-files-found: error
+
+  ffmpeg-source:
+    name: Pack the ffmpeg source
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: ./fetch-ffmpeg-source.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-source
+          path: build/ffmpeg-*-source.tar
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    if: github.ref_type == 'tag'
+    needs: [app, ffmpeg-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd files
+          sha256sum -- * >SHA256SUMS
+          source_tar=$(ls ffmpeg-*-source.tar)
+          dmg=$(ls Videosmith-*.dmg)
+          # Versions with a suffix such as -beta are published as pre-releases.
+          prerelease=false
+          case "$TAG" in *-*) prerelease=true ;; esac
+          cat >../notes.md <<EOF
+          ## Install
+
+          Download \`$dmg\`, open it and drag Videosmith to Applications, or run \`brew install --cask filipebatista/tap/videosmith\`. It needs macOS 12 or later, on Apple Silicon or Intel.
+
+          The app isn't notarized by Apple, so macOS blocks it the first time. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+          ## Licenses
+
+          Videosmith is under the Apache License 2.0. The app includes [ffmpeg](https://ffmpeg.org), which is under the GNU GPL version 3 or later. The source code of that ffmpeg build and its libraries is in \`$source_tar\` below. See [THIRD-PARTY-NOTICES.md](https://github.com/$GH_REPO/blob/$TAG/THIRD-PARTY-NOTICES.md).
+          EOF
+          gh release create "$TAG" --verify-tag --title "Videosmith ${TAG#v}" \
+            --prerelease="$prerelease" --notes-file ../notes.md --generate-notes -- *
+
+  homebrew:
+    name: Update the Homebrew tap
+    # Homebrew can't download from a private repository.
+    if: github.ref_type == 'tag' && !github.event.repository.private
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+    steps:
+      - name: Skip when the token is not set
+        if: env.HOMEBREW_TAP_TOKEN == ''
+        run: echo "::notice::HOMEBREW_TAP_TOKEN is not set, so the Homebrew tap was not updated"
+      - uses: actions/checkout@v7
+        if: env.HOMEBREW_TAP_TOKEN != ''
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        if: env.HOMEBREW_TAP_TOKEN != ''
+        with:
+          repository: filipebatista/homebrew-tap
+          token: ${{ env.HOMEBREW_TAP_TOKEN }}
+          path: tap
+      - uses: actions/download-artifact@v8
+        if: env.HOMEBREW_TAP_TOKEN != ''
+        with:
+          name: app
+          path: files
+      - name: Update the cask
+        if: env.HOMEBREW_TAP_TOKEN != ''
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          export VERSION="${TAG#v}"
+          SHA256=$(sha256sum "files/Videosmith-$VERSION.dmg" | cut -d' ' -f1)
+          export SHA256
+          mkdir -p tap/Casks
+          perl -pe '
+            s/^  version "[^"]*"/  version "$ENV{VERSION}"/;
+            s/^  sha256 "[^"]*"/  sha256 "$ENV{SHA256}"/;
+            $_ = "" if /^# / && $. <= 4;
+            print "# Updated by the release workflow of github.com/filipebatista/videosmith.\n" if $. == 1;
+          ' Homebrew/videosmith.rb >tap/Casks/videosmith.rb
+          ruby -c tap/Casks/videosmith.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/videosmith.rb
+          if git diff --cached --quiet; then
+            echo "The tap already has $VERSION"
+          else
+            git commit -m "videosmith $VERSION"
+            git push
+          fi

@@ -1,0 +1,5 @@
+Videosmith
+Copyright 2026 Filipe Baptista
+
+Release builds of the app include ffmpeg, a separate program under the
+GNU General Public License, version 3 or later. See THIRD-PARTY-NOTICES.md.

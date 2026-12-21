@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: README
+    url: https://github.com/filipebatista/videosmith#readme
+    about: Settings, command-line options and known limitations.

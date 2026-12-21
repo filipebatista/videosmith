@@ -1,0 +1,36 @@
+# Source code of the bundled ffmpeg and the libraries linked into it, used by
+# fetch-ffmpeg-source.sh. Keep it in step with the build pinned in fetch-ffmpeg.sh.
+# SHA-256, file name, URL
+1ba978f21a9cdf3506a98afb6b410f62c42a7225b08952ff437204156dfe7bef ffmpeg-9.1.tar.bz2 https://ffmpeg.org/releases/ffmpeg-9.1.tar.bz2
+27ba4cb4b5101f8e24f0998634c114616b6e949fe7af358e39347ca02f285dec build-script-78d7b7d9ff77.tar.gz https://git.martin-riedl.de/ffmpeg/build-script/archive/78d7b7d9ff77fe8442c727636c0386a8a23b6adf.tar.gz
+d0967a1348c85dfde363bb52610403be898171493100561efa0dd05d5fd1ae50 x264-0480cb05fa18.tar.gz https://code.videolan.org/videolan/x264/-/archive/0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee/x264-0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee.tar.gz
+0a3d41f6b4e2fe5a49d783d6631bd1a49c44cdf999074a3ff09e2cb71ac8ed33 x265-4.2.tar.gz https://bitbucket.org/multicoreware/x265_git/get/4.2.tar.gz
+12c01dc731ed7b5a999e28120b45bf58a002ba3435a4ba2cfbc1e084a27c9c04 aom-3.15.3.tar.gz https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
+a1d5b63d2d38ec9bd03acf643caa51fa22edd1e89c5a109c4807717216bbec07 dav1d-1.5.4.tar.gz https://code.videolan.org/videolan/dav1d/-/archive/1.5.4/dav1d-1.5.4.tar.gz
+9f5cae93f4fffc1fbc05ae99cdfc708cd60dfd6612ffc0512827025c026fa541 fontconfig-2.17.1.tar.xz https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.17.1/fontconfig-2.17.1.tar.xz
+a7aca0e532a276ea8d85bd31149f0a74c33d19c8d287116ef8f5f8357b4f1f80 freetype-2.13.0.tar.gz https://download.savannah.gnu.org/releases/freetype/freetype-2.13.0.tar.gz
+1de5e8073d035388b71d0b2d452b1da1f8caeea8a7702997b401fe1b6250727f fribidi-1.0.18.tar.xz https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz
+2357ed966c6ced7bfa720b0640c0231065af01158fbea215093ffa15aed44371 harfbuzz-14.4.0.tar.xz https://github.com/harfbuzz/harfbuzz/releases/download/14.4.0/harfbuzz-14.4.0.tar.xz
+3df5124d5ad3a98312ffd7ba6a9b36230e4f8a3e66d3ce0f425e336c32d216eb lame-4.0.tar.gz https://unlimited.dl.sourceforge.net/project/lame/lame/4.0/lame-4.0.tar.gz
+caab4b993dd7be6187c55623b789ed75dddefea6e65938af134637c732fe094a libass-0.17.5.tar.gz https://github.com/libass/libass/releases/download/0.17.5/libass-0.17.5.tar.gz
+f676408e91a5d321abf8b8d4dfdae36205c297dab5c54c3ec519639025f474a2 libbluray-1.5.0.tar.xz https://download.videolan.org/pub/videolan/libbluray/1.5.0/libbluray-1.5.0.tar.xz
+a1c40c61eb34c98cd9023735b5769b7f43f4b34096149647c8bdf4de937e84c3 libklvanc-1.7.0.tar.gz https://github.com/stoth68000/libklvanc/archive/refs/tags/vid.obe.1.7.0.tar.gz
+83e6704730683d004d20e21b8f7f55dcb3383cdf84c0daedf30bde175f774638 libogg-1.3.6.tar.gz https://ftp.osuosl.org/pub/xiph/releases/ogg/libogg-1.3.6.tar.gz
+279327339903b544c28a92aeada7d0dcfd0397b59c2f368cc698ac56f515906e libtheora-1.2.0.tar.gz https://downloads.xiph.org/releases/theora/libtheora-1.2.0.tar.gz
+5df7386911bc15fd1ca783132528748d219768ae4fc5f8e0b61184f041648092 libvmaf-3.2.1.tar.gz https://github.com/Netflix/vmaf/archive/refs/tags/v3.2.1.tar.gz
+0e982409a9c3fc82ee06e08205b1355e5c6aa4c36bca58146ef399621b0ce5ab libvorbis-1.3.7.tar.gz https://ftp.osuosl.org/pub/xiph/releases/vorbis/libvorbis-1.3.7.tar.gz
+1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a libvpx-1.17.0.tar.gz https://github.com/webmproject/libvpx/archive/v1.17.0.tar.gz
+93a852c2b3efafee3723efd4636de855b46f9fe1efddd607e1f42f60fc8f2136 libwebp-1.6.0.tar.gz https://github.com/webmproject/libwebp/archive/refs/tags/v1.6.0.tar.gz
+98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821 libxml2-2.15.4.tar.xz https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz
+558544ad358283a7ab2930d69a9ceddf913f4a51ee9bf1bfb9e377322af81a69 openh264-2.6.0.tar.gz https://github.com/cisco/openh264/archive/v2.6.0.tar.gz
+a695fbe19c0165f295a8531b1e4e855cd94d0875d2f88ec4b61080677e27188a openjpeg-2.5.4.tar.gz https://github.com/uclouvain/openjpeg/archive/refs/tags/v2.5.4.tar.gz
+a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98 openssl-3.6.5.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.6.5/openssl-3.6.5.tar.gz
+6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1 opus-1.6.1.tar.gz https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz
+06d1523955fb6ed9cf9992eace772121067cca7e8926988a1ee16492febbe01e rav1e-0.8.1.tar.gz https://github.com/xiph/rav1e/archive/refs/tags/v0.8.1.tar.gz
+90f74bc1fbf78a6c56b3c4a082a05103b3a56bb17bca1a27e052ea11723292dc snappy-1.2.2.tar.gz https://github.com/google/snappy/archive/refs/tags/1.2.2.tar.gz
+017cd1e437ef2073a4dd10ddf7b55e86bc3d6ebac0393d13bd22f6a57055d32b srt-1.5.7.tar.gz https://github.com/Haivision/srt/archive/refs/tags/v1.5.7.tar.gz
+c7b13c4a84bd3751aa35fcc72be13e6875467e7c2216879251a486e5b1e4e740 svt-av1-4.2.0.tar.gz https://gitlab.com/AOMediaCodec/SVT-AV1/-/archive/v4.2.0/SVT-AV1-v4.2.0.tar.gz
+dd43d061d59dbc0d9b9ae5b99cb40672877dd811646228938f065798939ee174 vvenc-1.14.0.tar.gz https://github.com/fraunhoferhhi/vvenc/archive/refs/tags/v1.14.0.tar.gz
+be89390f13a5c9b2388ce0f44a5e89364a20c1c57ce46d382b1fcc3967057577 zimg-3.0.6.tar.gz https://github.com/sekrit-twc/zimg/archive/refs/tags/release-3.0.6.tar.gz
+bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16 zlib-1.3.2.tar.gz https://www.zlib.net/fossils/zlib-1.3.2.tar.gz
+fc883c34111a487c4a783f91b1b2bb5610d8d8e58dcba80c7ab31e67e4765318 zvbi-0.2.35.tar.bz2 https://sourceforge.net/projects/zapping/files/zvbi/0.2.35/zvbi-0.2.35.tar.bz2/download

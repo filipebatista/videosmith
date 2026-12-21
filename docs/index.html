@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Videosmith — turn videos into small MP4 files on your Mac</title>
+  <meta name="description" content="Videosmith is a free macOS app that turns MOV, MP4, M4V, WebM and MKV videos into compact MP4 files that play almost anywhere.">
+  <meta property="og:title" content="Videosmith">
+  <meta property="og:description" content="Make videos small enough to share. A free, open source macOS app.">
+  <meta property="og:url" content="https://filipebatista.github.io/videosmith/">
+  <meta property="og:image" content="https://filipebatista.github.io/videosmith/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://filipebatista.github.io/videosmith/">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    /* Fonts are served with the site (SIL Open Font License, see assets/fonts). */
+    @font-face { font-family: "Schibsted Grotesk"; font-weight: 400 900; font-display: swap;
+      src: url(assets/fonts/schibsted-grotesk-latin-wght-normal.woff2) format("woff2"); }
+    @font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap;
+      src: url(assets/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
+    :root {
+      --page: #F1ECF2; --quiet: #E5DDE8; --ink: #2A1F33; --ink-2: #5F5269; --rule: #D3C8D8;
+      --accent: #7A3FF2; --coral: #FF5E62; --violet: #8C52FF; --btn: #2A1F33; --btn-ink: #F1ECF2;
+      --sans: "Schibsted Grotesk", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --page: #1B1521; --quiet: #2A2132; --ink: #F1ECF2; --ink-2: #B5A8BF; --rule: #3B3045;
+        --accent: #B794FF; --btn: #F1ECF2; --btn-ink: #1B1521; }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--page); color: var(--ink); font: 400 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+    code { font-family: var(--mono); font-size: .86em; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: var(--ink); text-decoration: none; }
+    .brand img { width: 34px; height: 34px; }
+    .top nav { display: flex; gap: 22px; font-size: 15px; }
+    .top nav a { color: var(--ink-2); text-decoration: none; }
+    .top nav a:hover { color: var(--ink); }
+    .hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 48px; align-items: center; padding: 32px 0 80px; }
+    .window { position: relative; }
+    .window::before { content: ""; position: absolute; inset: 12% -6% -5% 14%; border-radius: 40px; background: linear-gradient(135deg, var(--coral), var(--violet)); }
+    .window img { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 30px rgba(20,8,32,.35)); }
+    h1 { font-weight: 800; font-size: clamp(40px, 5vw, 60px); line-height: 1.02; letter-spacing: -.035em; margin: 0 0 22px; max-width: 12ch; }
+    .lede { font-size: 19px; color: var(--ink-2); max-width: 36em; margin: 0 0 30px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn { padding: 13px 20px; border-radius: 10px; font-weight: 700; font-size: 16px; text-decoration: none; border: 2px solid var(--btn); color: var(--ink); }
+    .btn.primary { background: var(--btn); color: var(--btn-ink); }
+    .btn:hover { opacity: .85; }
+    .fine { font-size: 14px; color: var(--ink-2); margin: 14px 0 0; }
+
+    /* before and after: each bar is drawn to scale against the largest file */
+    .sizes { margin: 0; }
+    .sizes figcaption { font-size: 14px; color: var(--ink-2); margin-bottom: 18px; }
+    .clip { margin-bottom: 22px; }
+    .clip p { margin: 0 0 6px; display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+    .track { height: 38px; width: calc(var(--from) * 1%); border-radius: 8px; background: var(--quiet); box-shadow: inset 0 0 0 1px var(--rule); }
+    .track i { display: block; height: 100%; width: calc(var(--to) * 1%); min-width: 6px; border-radius: 8px; background: linear-gradient(100deg, var(--coral), var(--violet)); animation: squeeze 1.4s cubic-bezier(.5,0,.2,1) .4s backwards; }
+    @keyframes squeeze { from { width: 100%; } }
+    .total { border-top: 1px solid var(--rule); padding-top: 14px; display: flex; flex-wrap: wrap-reverse; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 15px; color: var(--ink-2); }
+    .total strong { white-space: nowrap; font-size: 30px; color: var(--ink); letter-spacing: -.02em; }
+
+    section { padding: 72px 0; border-top: 1px solid var(--rule); }
+    h2 { font-weight: 800; font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -.025em; line-height: 1.1; margin: 0 0 14px; max-width: 22ch; }
+    .intro { color: var(--ink-2); max-width: 40em; margin: 0 0 36px; }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+    .split .intro { margin-bottom: 0; }
+    .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+    .steps li { counter-increment: s; border-top: 4px solid var(--violet); padding-top: 16px; }
+    .steps li:first-child { border-color: var(--coral); } .steps li:nth-child(2) { border-color: #C558B0; }
+    .steps h3::before { content: counter(s) ". "; }
+    .steps p { margin: 0; color: var(--ink-2); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 600px; }
+    th, td { text-align: left; padding: 14px 20px 14px 0; border-bottom: 1px solid var(--rule); }
+    thead th { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+    tbody th { font-weight: 700; }
+    .faq { max-width: 46em; }
+    details { border-bottom: 1px solid var(--rule); }
+    summary { cursor: pointer; padding: 16px 0; font-weight: 700; }
+    summary:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+    details p { margin: 0 0 18px; color: var(--ink-2); }
+    .cmd { position: relative; }
+    .cmd pre { padding-right: 74px; }
+    .copy { position: absolute; top: 9px; right: 9px; font: 600 13px var(--sans); color: #EDE5F1; background: #4A3A58; border: 0; border-radius: 7px; padding: 6px 10px; cursor: pointer; }
+    .copy:hover { background: #5E4A70; }
+    .skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 12px; }
+    dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 28px 56px; }
+    dt { font-weight: 700; }
+    dd { margin: 4px 0 0; color: var(--ink-2); }
+    .install { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+    h3 { font-size: 18px; margin: 0 0 8px; }
+    .install p, .cli p { margin: 0 0 12px; color: var(--ink-2); font-size: 15px; }
+    pre { margin: 0; background: #2A1F33; color: #EDE5F1; border-radius: 10px; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 13.5px/1.6 var(--mono); }
+    .note { margin-top: 36px; padding: 16px 18px; border-radius: 10px; background: var(--quiet); color: var(--ink-2); font-size: 15px; max-width: 46em; }
+    .note strong { color: var(--ink); }
+    .cli { margin-top: 40px; max-width: 46em; }
+    footer { border-top: 1px solid var(--rule); padding: 32px 0 48px; color: var(--ink-2); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    footer span { max-width: 60ch; }
+    @media (max-width: 880px) {
+      .hero, .install, .split, .steps, dl { grid-template-columns: minmax(0, 1fr); }
+      .hero { gap: 48px; padding-bottom: 64px; } .install, .steps { gap: 28px; } .split { gap: 36px; }
+      .window { margin-right: 4%; }
+    }
+    @media (max-width: 520px) { body { font-size: 16px; } .top nav { gap: 16px; } .top nav a:first-child { display: none; } }
+    @media (max-width: 660px) {
+      table { min-width: 0; } thead { display: none; }
+      tbody tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+      tbody th { display: block; padding: 0; border: 0; }
+      tbody td { display: inline-block; padding: 0 18px 0 0; border: 0; color: var(--ink-2); }
+    }
+    @media (prefers-reduced-motion: reduce) { .track i { animation: none; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="./"><img src="assets/icon.svg" alt="">Videosmith</a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/filipebatista/videosmith">GitHub</a>
+      </nav>
+    </header>
+    <main id="main">
+      <div class="hero">
+        <div>
+          <h1>Make videos small enough to share.</h1>
+          <p class="lede">Drop in screen recordings, phone clips or whole folders. Videosmith turns them into compact MP4 files that play almost anywhere, right on your Mac.</p>
+          <div class="actions">
+            <a class="btn primary" href="https://github.com/filipebatista/videosmith/releases/latest">Download for macOS</a>
+            <a class="btn" href="https://github.com/filipebatista/videosmith">Source on GitHub</a>
+          </div>
+          <p class="fine">Free and open source. Needs macOS 12 or later, on Apple Silicon or Intel.</p>
+        </div>
+        <div class="window"><img src="screenshot-done.png" width="1520" height="1264" alt="The Videosmith window with three converted videos, each showing its old and new size, above the quality, format and frame rate settings"></div>
+      </div>
+
+      <section id="how">
+        <h2>Three steps, no manual</h2>
+        <p class="intro">The defaults suit most videos, so you can usually drop, convert and be done.</p>
+        <ol class="steps">
+          <li><h3>Drop your videos</h3><p>MOV, MP4, M4V, WebM and MKV files, or a whole folder. The Dock icon takes them too.</p></li>
+          <li><h3>Pick a quality</h3><p>Smaller, Balanced or Best. Change the format or frame rate if you need to.</p></li>
+          <li><h3>Press Convert</h3><p>Files are converted one after another. Each shows its progress, then how much space it saved.</p></li>
+        </ol>
+      </section>
+
+      <section>
+        <div class="split">
+          <div>
+            <h2>See the difference</h2>
+            <p class="intro">Each pale bar is the original file and the colored part is what remains. Videosmith uses the x264 and x265 encoders at their slower, more careful setting to get there.</p>
+          </div>
+        <figure class="sizes">
+          <figcaption>Three generated 8-second test clips, converted with the default settings</figcaption>
+          <div class="clip"><p><b>trip.mov</b><span>48.1 MB to 10.6 MB</span></p><div class="track" style="--from:100;--to:22"><i></i></div></div>
+          <div class="clip"><p><b>lecture.webm</b><span>14.7 MB to 458 KB</span></p><div class="track" style="--from:30.6;--to:3.1"><i></i></div></div>
+          <div class="clip"><p><b>screen.mov</b><span>11.6 MB to 3 MB</span></p><div class="track" style="--from:24.1;--to:25.9"><i></i></div></div>
+          <div class="total"><span>Your own savings depend on the video</span><strong>60.4 MB saved</strong></div>
+        </figure>
+        </div>
+      </section>
+
+      <section>
+        <h2>Which settings to pick</h2>
+        <p class="intro">Start here, then try another level if the result is too large or not sharp enough.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Suggested settings">
+          <table>
+            <thead><tr><th scope="col">What you want</th><th scope="col">Quality</th><th scope="col">Format</th><th scope="col">Frame rate</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">A video that plays for anyone</th><td>Balanced</td><td>H.264</td><td>Original</td></tr>
+              <tr><th scope="row">Something to send in a chat or email</th><td>Smaller</td><td>H.264</td><td>Original</td></tr>
+              <tr><th scope="row">A screen recording</th><td>Balanced</td><td>H.264</td><td>15 fps</td></tr>
+              <tr><th scope="row">A good copy for your Apple devices</th><td>Best</td><td>H.265</td><td>Original</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>Careful with your files</h2>
+        <p class="intro">Everything happens on your Mac. Nothing is uploaded.</p>
+        <dl>
+          <div><dt>Originals are never overwritten</dt><dd>The new file is saved next to the original or in a folder you choose. If the name would clash, it gets a different one.</dd></div>
+          <div><dt>No half-finished files</dt><dd>An existing file is replaced only once its new version is complete.</dd></div>
+          <div><dt>Stop whenever you like</dt><dd>Press Convert again to carry on with the files that are left.</dd></div>
+          <div><dt>Skip what's already done</dt><dd>Turn off Replace existing files, and videos that already have a converted copy are left alone.</dd></div>
+        </dl>
+      </section>
+
+      <section id="install">
+        <h2>Install</h2>
+        <p class="intro">Everything it needs is included, so there is nothing else to set up.</p>
+        <div class="install">
+          <div><h3>Download</h3><p>Get the disk image from the <a href="https://github.com/filipebatista/videosmith/releases/latest">latest release</a>, open it and drag Videosmith to Applications.</p></div>
+          <div><h3>Homebrew</h3><p>Installs the app and the <code>videosmith</code> command.</p><div class="cmd"><pre>brew install --cask filipebatista/tap/videosmith</pre></div></div>
+          <div><h3>From source</h3><p>Needs Xcode 26 for the full icon.</p><div class="cmd"><pre>git clone https://github.com/filipebatista/videosmith
+cd videosmith
+./fetch-ffmpeg.sh
+./build.sh</pre></div></div>
+        </div>
+        <p class="note"><strong>First launch.</strong> Videosmith isn't notarized by Apple, so macOS blocks it the first time. Open it once, then go to System Settings, Privacy &amp; Security, scroll to the message about Videosmith and click Open Anyway.</p>
+        <div class="cli">
+          <h3>Prefer the terminal?</h3>
+          <p>The Homebrew install adds a command that converts files without opening the window.</p>
+          <div class="cmd"><pre>videosmith --quality best holiday.mov
+videosmith --codec h265 --fps 15 --no-audio ~/Movies/Recordings</pre></div>
+        </div>
+      </section>
+
+      <section id="questions">
+        <h2>Questions</h2>
+        <div class="faq">
+          <details><summary>Why does macOS block the app?</summary><p>Apple checks apps from paid developer accounts, which is called notarization. Videosmith doesn't have that yet, so you need to allow it once in System Settings. The source code is public if you'd rather build it yourself.</p></details>
+          <details><summary>Should I choose H.264 or H.265?</summary><p>H.264 plays everywhere. H.265 files are about 40% smaller at similar quality, and play on Apple devices and most recent hardware.</p></details>
+          <details><summary>Will I lose quality?</summary><p>A little, as with any compressed video. On Balanced it is hard to notice. Your original stays where it is, so you can always convert it again.</p></details>
+          <details><summary>Do I need to install ffmpeg?</summary><p>No. The app includes its own copy, for both Apple Silicon and Intel.</p></details>
+          <details><summary>Something doesn't work. Where do I report it?</summary><p>Open an <a href="https://github.com/filipebatista/videosmith/issues/new/choose">issue on GitHub</a>. The form asks for the details that help to find the problem.</p></details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span>Videosmith by <a href="https://github.com/filipebatista">Filipe Baptista</a>, open source under the <a href="https://github.com/filipebatista/videosmith/blob/main/LICENSE">Apache License 2.0</a>.</span>
+      <span>Includes <a href="https://ffmpeg.org">ffmpeg</a>, under the GNU GPL version 3 or later. See the <a href="https://github.com/filipebatista/videosmith/blob/main/THIRD-PARTY-NOTICES.md">third-party notices</a>.</span>
+    </footer>
+  </div>
+  <script>
+    // A Copy button on each command, where the browser allows it.
+    if (navigator.clipboard) document.querySelectorAll('.cmd').forEach(box => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'copy'; button.textContent = 'Copy';
+      button.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(box.querySelector('pre').textContent); button.textContent = 'Copied'; }
+        catch { button.textContent = 'Failed'; }
+        setTimeout(() => button.textContent = 'Copy', 1500);
+      });
+      box.append(button);
+    });
+  </script>
+</body>
+</html>

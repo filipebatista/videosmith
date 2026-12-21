@@ -1,0 +1,12 @@
+#!/bin/bash
+# The `videosmith` command. build.sh puts it in the app's Resources folder, and
+# the Homebrew cask links to it from the PATH. It runs the app's command line.
+self="${BASH_SOURCE[0]}"
+while [ -L "$self" ]; do
+    link=$(readlink "$self")
+    case "$link" in
+        /*) self="$link" ;;
+        *) self="$(dirname "$self")/$link" ;;
+    esac
+done
+exec "$(cd "$(dirname "$self")/../MacOS" && pwd)/Videosmith" --cli "$@"
