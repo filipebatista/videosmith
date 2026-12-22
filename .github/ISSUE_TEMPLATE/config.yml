@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: README
-    url: https://github.com/filipebatista/videosmith#readme
-    about: Settings, command-line options and known limitations.
+  - name: Technical details
+    url: https://github.com/filipebatista/videosmith/blob/main/docs/technical.md
+    about: Command-line options and known limitations.
