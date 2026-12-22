@@ -40,6 +40,12 @@ Then, either way:
 1. Open Videosmith. The app isn't notarized by Apple, so macOS blocks it the first time.
 2. Go to **System Settings → Privacy & Security**, scroll down to the message about Videosmith and click **Open Anyway**. You only need to do this once.
 
+If macOS still blocks it, or says the app is damaged, run this in Terminal and open Videosmith again. It removes the mark macOS puts on downloaded apps, and only affects Videosmith:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Videosmith.app
+```
+
 On older versions of macOS, you can instead Control-click the app and choose **Open**.
 
 ## How to use it

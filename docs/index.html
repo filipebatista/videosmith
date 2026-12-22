@@ -101,7 +101,7 @@
     .install p, .cli p { margin: 0 0 12px; color: var(--ink-2); font-size: 15px; }
     pre { margin: 0; background: #2A1F33; color: #EDE5F1; border-radius: 10px; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 13.5px/1.6 var(--mono); }
     .note { margin-top: 36px; padding: 16px 18px; border-radius: 10px; background: var(--quiet); color: var(--ink-2); font-size: 15px; max-width: 46em; }
-    .note strong { color: var(--ink); }
+    .note strong { color: var(--ink); } .note code { overflow-wrap: anywhere; }
     .cli { margin-top: 40px; max-width: 46em; }
     footer { border-top: 1px solid var(--rule); padding: 32px 0 48px; color: var(--ink-2); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
     footer span { max-width: 60ch; }
@@ -209,7 +209,7 @@ cd videosmith
 ./fetch-ffmpeg.sh
 ./build.sh</pre></div></div>
         </div>
-        <p class="note"><strong>First launch.</strong> Videosmith isn't notarized by Apple, so macOS blocks it the first time. Open it once, then go to System Settings, Privacy &amp; Security, scroll to the message about Videosmith and click Open Anyway.</p>
+        <p class="note"><strong>First launch.</strong> Videosmith isn't notarized by Apple, so macOS blocks it the first time. Open it once, then go to System Settings, Privacy &amp; Security, scroll to the message about Videosmith and click Open Anyway. If macOS still blocks it, or says the app is damaged, run <code>xattr -dr com.apple.quarantine /Applications/Videosmith.app</code> in Terminal. This only affects Videosmith.</p>
         <div class="cli">
           <h3>Prefer the terminal?</h3>
           <p>The Homebrew install adds a command that converts files without opening the window.</p>
