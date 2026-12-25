@@ -5,7 +5,7 @@
 - Converts MOV, MP4, M4V, WebM and MKV videos to compact MP4 files
 - Offers three quality levels, H.264 or H.265, and lower frame rates for screen recordings
 - Shows the progress and how much space you saved
-- Never overwrites your original videos
+- Never overwrites your original videos, or any other video it didn't make
 - Includes a `videosmith` command for the terminal when installed with Homebrew
 
 ## Install

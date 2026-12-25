@@ -11,7 +11,7 @@ Usage: Videosmith --cli [options] <file-or-folder>...
   --crf N             exact quality, lower is better (overrides --quality)
   --preset P          x264/x265 preset (default: slow)
   --no-audio          drop the audio track
-  --no-overwrite      skip files whose output already exists
+  --no-overwrite      skip files that already have a converted copy
 
 """
 
@@ -28,6 +28,7 @@ private func write(_ text: String, to handle: FileHandle) {
 private let currentProcess = Locked<Process?>(nil)
 private let stopSignal = Locked<Int32?>(nil)
 private var signalSources: [DispatchSourceSignal] = []
+private var sleepBlocker: NSObjectProtocol?   // keeps the Mac awake until the process exits
 
 /// On Ctrl-C or a request to terminate, stops ffmpeg. The loop in runCLI() then
 /// exits, after the partial file has been removed as for any stopped conversion.
@@ -109,11 +110,13 @@ func runCLI() -> Never {
     guard !files.isEmpty else { fail("No input files.") }
     if ffmpegPath() == nil { fail(ffmpegMissingMessage) }
     stopOnSignals()
+    sleepBlocker = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Converting videos")
     var failures = 0
     for (n, file) in files.enumerated() {
         printLine("[\(n + 1)/\(files.count)] \(file.lastPathComponent)")
         let sem = DispatchSemaphore(value: 0)
-        let process = runConversion(input: file, options: options, batch: files) { line in
+        let process = runConversion(input: file, output: outputURL(for: file, options: options, batch: files),
+                                    options: options, source: ffmpegProbe(file)) { line in
             write(line, to: .standardError)
         } completion: { outcome, msg in
             let failed = outcome == .failed || outcome == .cancelled

@@ -20,7 +20,8 @@ Videosmith makes your videos smaller, so they are easier to send, upload and sto
 
 - Converts MOV, MP4, M4V, WebM and MKV videos, one at a time or whole folders at once.
 - Shows the progress and how much space you saved.
-- Never overwrites your original videos.
+- Never overwrites your original videos, or any other video it didn't make.
+- Keeps the recording date and location.
 - Lets you stop and carry on later with the files that are left.
 
 ## Install
@@ -62,7 +63,7 @@ The other settings are optional:
 | **Format** | **H.264** plays everywhere. **H.265** makes even smaller files for Apple devices and most recent hardware. |
 | **Frame rate** | Lower it to 15 fps to shrink screen recordings. |
 | **Keep audio** | Turn it off if you don't need the sound. |
-| **Replace existing files** | Turn it off to skip videos you have already converted. |
+| **Replace existing files** | Replaces only earlier conversions of the same video. Turn it off to skip videos you have already converted. |
 
 ## More
 

@@ -24,6 +24,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    // Closing the window quits the app, so let the quit question decide.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard model.running else { return true }
+        NSApp.terminate(nil)
+        return false
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard model.running else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = "Stop converting and quit?"
+        alert.informativeText = "The video being converted will have to start again. Finished videos are kept."
+        alert.addButton(withTitle: "Keep Converting")
+        alert.addButton(withTitle: "Stop and Quit").hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         // Don't leave ffmpeg running in the background after quitting.
         model.stopForQuit()

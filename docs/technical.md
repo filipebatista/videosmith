@@ -17,9 +17,13 @@ How Videosmith works, how to build it and how to use it from the command line. F
 | | |
 |---|---|
 | **Input** | `.mov`, `.mp4`, `.m4v`, `.webm`, `.mkv` |
-| **Output** | `.mp4` with H.264 or H.265 video (8-bit 4:2:0) and AAC audio at 128 kbit/s |
+| **Output** | `.mp4` with H.264 or H.265 video (4:2:0, 8-bit, or 10-bit for HDR in H.265) and AAC audio at 128 kbit/s |
 
-Only the first video track and the first audio track are converted. Folders are searched one level deep.
+Only the first video track and the first audio track are converted. Folders are searched one level deep, without hidden files and videos that Videosmith made earlier. If the width or height is odd, one row or column of pixels is cropped, because 4:2:0 video needs even numbers.
+
+HDR videos stay HDR in H.265. In H.264 they are converted to standard color, since few H.264 players handle HDR. That needs ffmpeg's `zscale` filter, which the bundled ffmpeg has.
+
+The recording date, title and Apple's own tags, such as the location, are copied to the new video. The new file also gets the creation date of the original.
 
 The Quality setting picks a CRF value, the encoder's constant-quality setting. Lower values mean better quality and larger files. The two encoders use different scales, so each has its own values:
 
@@ -52,7 +56,7 @@ The output folder must already exist. If you installed with Homebrew, `videosmit
 | `--crf N` | Exact quality from 0 to 51; overrides `--quality` |
 | `--preset P` | x264/x265 preset, `ultrafast` to `veryslow` (default: `slow`) |
 | `--no-audio` | Drop the audio track |
-| `--no-overwrite` | Skip files whose output already exists |
+| `--no-overwrite` | Skip files that already have a converted copy |
 | `-h`, `--help` | Show the usage text |
 
 Exit codes: `0` when every file was converted or skipped, `1` when a conversion failed, `2` for bad arguments or when ffmpeg is missing. Ctrl-C stops the conversion and exits with `130`. Errors go to stderr.
@@ -117,7 +121,7 @@ The queue runs one file at a time, because x264 and x265 already use all the pro
 
 ### Progress
 
-ffmpeg runs with `-progress pipe:1`, which writes `key=value` lines to stdout. Videosmith reads `out_time_us`, the position in the output, and divides it by the length of the source. The length comes from AVFoundation, or from ffmpeg's own report for WebM and MKV. If neither knows it, the progress bar is indeterminate.
+ffmpeg runs with `-progress pipe:1`, which writes `key=value` lines to stdout. Videosmith reads `out_time_us`, the position in the output, and divides it by the length of the source. The length comes from AVFoundation, or from ffmpeg's own report. If neither knows it, the progress bar is indeterminate.
 
 ### Output names
 
@@ -128,18 +132,23 @@ ffmpeg runs with `-progress pipe:1`, which writes `key=value` lines to stdout. V
 | Normal | `clip.mov` | `clip.mp4` |
 | Two files would get the same name | `clip.mov` and `clip.webm` | `clip-mov.mp4` and `clip-webm.mp4` |
 | The output would overwrite its own source | `clip.mp4` | `clip-converted.mp4` |
+| Another video already has the name | `clip.mov`, next to an unrelated `clip.mp4` | `clip-converted.mp4`, then `clip-converted-2.mp4` and so on |
 
 Paths are compared without case, because macOS volumes usually ignore it.
 
+Videosmith marks each video it makes with an extended attribute, `com.filipebaptista.videosmith.source`, which holds a hash of the source's path. With **Replace existing files** on, only an earlier conversion of the same source is replaced. With it off, a source is skipped when its output name is taken by its own earlier conversion or by a video without a mark.
+
 ### Saving
 
-ffmpeg writes to a hidden file named `.videosmith-partial-<process ID>.mp4` in the output folder. When it succeeds, that file is moved to the final name, replacing any existing file in one step. If the conversion fails or is stopped, the partial file is deleted and an existing output stays as it was.
+ffmpeg writes to a hidden file named `.videosmith-partial-<process ID>.mp4` in the output folder. When it succeeds, that file is moved to the final name, replacing an earlier conversion of the same source in one step. If the conversion fails or is stopped, the partial file is deleted and an existing output stays as it was.
 
 ### Stopping
 
 Stop sends ffmpeg `SIGKILL`. With `SIGTERM`, ffmpeg handles the signal and exits normally with status 255, which looks the same as a failure. A process ended by `SIGKILL` reports an uncaught signal, so the app can tell a stop from an error. The partial file is then deleted.
 
-When the app quits during a conversion, it kills ffmpeg, waits for it to exit and removes the partial file itself, since the app may be gone before the normal handler runs.
+When the app quits during a conversion, it kills ffmpeg, waits for it to exit and removes the partial file itself, since the app may be gone before the normal handler runs. Quitting or closing the window during a conversion asks first.
+
+While files are being converted, the app keeps the Mac from going to sleep by itself.
 
 ### Finding ffmpeg
 
@@ -155,7 +164,7 @@ The fixed folders are there because apps opened from Finder don't get the shell'
 
 - The model and the list items change only on the main thread.
 - ffmpeg's output and exit handlers run on background threads. The model moves each callback to the main queue before touching any state.
-- Thumbnails and file details load on a background queue.
+- Thumbnails and file details load on a background queue, and so does the report that each conversion reads first.
 - The last error line is shared between the stderr and exit handlers, so a lock protects it.
 
 ### Saved settings
@@ -168,7 +177,7 @@ Each setting is written to `UserDefaults` when it changes, under `quality`, `cod
 tests/cli-test.sh
 ```
 
-The script needs a built app, plus `ffmpeg` and `ffprobe` on the `PATH` (`brew install ffmpeg`). It generates short clips, converts them with the command line, and checks the output names, codecs, pixel format, frame rate, audio, exit codes, that source files are left alone, and that an existing output survives a failed or interrupted conversion. It prints PASS or FAIL for each check and exits with an error if any fail. The window has no automated tests.
+The script needs a built app, plus `ffmpeg` and `ffprobe` on the `PATH` (`brew install ffmpeg`). It generates short clips, converts them with the command line, and checks the output names, codecs, pixel format, frame size and rate, HDR, audio, metadata, exit codes, that source files and other videos are left alone, and that an earlier conversion survives a failed or interrupted conversion. It prints PASS or FAIL for each check and exits with an error if any fail. The window has no automated tests.
 
 ## Releases
 
@@ -210,7 +219,7 @@ build/, vendor/       Generated, not in git
 
 - **Crashes:** if the app itself crashes or is force-quit during a conversion, the hidden partial file can stay in the output folder. It is safe to delete.
 - **AVFoundation:** lengths, tracks and thumbnails are read with synchronous calls that Apple deprecated in macOS 13 and later. Their async replacements would complicate the code while macOS 12 is supported.
-- **Slow files:** if you press Convert before a file's details have loaded, its length is read on the main thread, which can briefly freeze the window.
+- **Lost marks:** videos made with version 1.2.0 or earlier, and videos on disks that can't store extended attributes, count as any other video. They are never replaced, and are converted again when they are in a folder you add. The same happens after the original has been moved.
 
 ## ffmpeg and its license
 

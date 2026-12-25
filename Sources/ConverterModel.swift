@@ -70,6 +70,7 @@ final class ConverterModel: ObservableObject {
     private var currentItem: ConvertItem?
     private var runIDs: [UUID] = []   // files that are part of the current run
     private var cancelRequested = false
+    private var sleepBlocker: NSObjectProtocol?   // keeps the Mac awake during a run
 
     /// 0...1 across every file in the current run.
     var overallProgress: Double? {
@@ -121,6 +122,8 @@ final class ConverterModel: ObservableObject {
         }
         if added > 0 && !running {
             status = "\(items.count) file\(items.count == 1 ? "" : "s") ready"
+        } else if !running && items.isEmpty {
+            status = "No new videos found"
         }
     }
 
@@ -187,6 +190,7 @@ final class ConverterModel: ObservableObject {
         guard items.contains(where: { $0.state == .waiting }) else { return }
         running = true
         cancelRequested = false
+        sleepBlocker = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Converting videos")
         runIDs = items.filter { $0.state == .waiting }.map { $0.id }
         startNext()
     }
@@ -215,18 +219,34 @@ final class ConverterModel: ObservableObject {
         }
         let opts = currentOptions()
         let batch = items.map { $0.url }
-        let duration = item.duration ?? mediaDuration(item.url) ?? ffmpegProbe(item.url).duration
         item.state = .converting
-        item.progress = duration == nil ? nil : 0
-        item.output = outputURL(for: item.url, options: opts, batch: batch)
+        item.progress = nil
         currentItem = item
         if !runIDs.contains(item.id) { runIDs.append(item.id) }
         let position = (items.firstIndex { $0.id == item.id } ?? 0) + 1
         status = "Converting \(position) of \(items.count)…"
         appendLog("— \(item.url.lastPathComponent)\n")
 
-        currentProcess = runConversion(input: item.url, options: opts, batch: batch, duration: duration,
-                                       progress: { p in
+        // Reading the file's details can take a moment, so it happens in the background.
+        DispatchQueue.global(qos: .userInitiated).async {
+            let source = ffmpegProbe(item.url)
+            DispatchQueue.main.async { [weak self] in
+                self?.startConversion(of: item, source: source, options: opts, batch: batch)
+            }
+        }
+    }
+
+    private func startConversion(of item: ConvertItem, source: SourceInfo, options: Options, batch: [URL]) {
+        guard !cancelRequested else {   // stopped while the details were being read
+            finishItem(item, outcome: .cancelled, message: "Stopped")
+            return
+        }
+        let duration = item.duration ?? source.duration
+        let output = outputURL(for: item.url, options: options, batch: batch)
+        item.progress = duration == nil ? nil : 0
+        item.output = output
+        currentProcess = runConversion(input: item.url, output: output, options: options, source: source,
+                                       duration: duration, progress: { p in
             DispatchQueue.main.async { [weak self] in
                 item.progress = p
                 self?.objectWillChange.send()   // refresh the overall progress bar
@@ -261,6 +281,8 @@ final class ConverterModel: ObservableObject {
     private func finish() {
         let wasCancelled = cancelRequested
         running = false
+        if let blocker = sleepBlocker { ProcessInfo.processInfo.endActivity(blocker) }
+        sleepBlocker = nil
         cancelRequested = false
         let done = items.filter { $0.state == .done }
         let failed = items.filter { if case .failed = $0.state { return true }; return false }.count

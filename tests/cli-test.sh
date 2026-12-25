@@ -57,6 +57,14 @@ make_clip -c:v libx264 -pix_fmt yuv420p -c:a aac "$SRC/clip.mov" \
     && make_clip -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -c:a libopus "$SRC/clip.webm" \
     && ffmpeg -v error -y -i "$SRC/clip.mov" -c copy "$SRC/clip.mp4" \
     && make_clip -c:v libx264 -pix_fmt yuv444p -c:a aac "$SRC/yuv444.mov" \
+    && ffmpeg -v error -y -f lavfi -i "color=blue:size=640x480:rate=25:duration=1,format=yuv444p,crop=321:241:0:0:exact=1" \
+        -c:v libvpx-vp9 -pix_fmt yuv420p -deadline realtime -cpu-used 8 "$SRC/odd.webm" \
+    && ffmpeg -v error -y -f lavfi -i "testsrc2=size=320x240:rate=25:duration=1,format=yuv420p10le,setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc" \
+        -c:v libx265 -x265-params log-level=error -tag:v hvc1 "$SRC/hdr.mov" \
+    && ffmpeg -v error -y -i "$SRC/clip.mov" -c copy -movflags use_metadata_tags \
+        -metadata creation_time=2026-07-01T10:00:00Z \
+        -metadata com.apple.quicktime.location.ISO6709=+38.7000-009.1000/ "$SRC/tagged.mov" \
+    && ffmpeg -v error -y -i "$SRC/clip.mov" -c copy -metadata title="A title" "$SRC/titled.mkv" \
     || { echo "Could not make the test clips" >&2; exit 1; }
 FAST=(--preset ultrafast)
 
@@ -80,6 +88,33 @@ echo "4:4:4 input"
 OUT="$TMP/yuv444"; mkdir "$OUT"
 run "4:4:4" 0 "${FAST[@]}" -o "$OUT" "$SRC/yuv444.mov"
 check "4:4:4: becomes yuv420p" "yuv420p" "$(probe "$OUT/yuv444.mp4" v:0 pix_fmt)"
+
+echo "Odd width and height"
+OUT="$TMP/odd"; mkdir "$OUT"
+for codec in h264 h265; do
+    run "odd size, $codec" 0 "${FAST[@]}" --codec "$codec" -o "$OUT" "$SRC/odd.webm"
+    check "odd size, $codec: one pixel cropped" "320,240" "$(probe "$OUT/odd.mp4" v:0 width,height)"
+done
+
+echo "HDR input"
+OUT="$TMP/hdr"; mkdir "$OUT"
+run "hdr to h264" 0 "${FAST[@]}" -o "$OUT" "$SRC/hdr.mov"
+check "hdr to h264: standard color" "yuv420p,bt709,bt709,bt709" \
+    "$(probe "$OUT/hdr.mp4" v:0 pix_fmt,color_space,color_transfer,color_primaries)"
+run "hdr to h265" 0 "${FAST[@]}" --codec h265 -o "$OUT" "$SRC/hdr.mov"
+check "hdr to h265: HDR kept in 10 bits" "yuv420p10le,bt2020nc,arib-std-b67,bt2020" \
+    "$(probe "$OUT/hdr.mp4" v:0 pix_fmt,color_space,color_transfer,color_primaries)"
+
+echo "Dates and other metadata"
+OUT="$TMP/metadata"; mkdir "$OUT"
+tag() { ffprobe -v error -show_entries "format_tags=$2" -of default=nw=1:nk=1 "$1" 2>&1 | cut -c1-19; }
+touch -t 202607011200 "$SRC/tagged.mov"   # also moves the creation date back
+run "metadata" 0 "${FAST[@]}" -o "$OUT" "$SRC/tagged.mov" "$SRC/titled.mkv"
+check "metadata: recording date kept" "2026-07-01T10:00:00" "$(tag "$OUT/tagged.mp4" creation_time)"
+check "metadata: Apple location kept" "+38.7000-009.1000/" \
+    "$(tag "$OUT/tagged.mp4" com.apple.quicktime.location.ISO6709)"
+check "metadata: title kept" "A title" "$(tag "$OUT/titled.mp4" title)"
+check "metadata: file creation date kept" "$(stat -f %B "$SRC/tagged.mov")" "$(stat -f %B "$OUT/tagged.mp4")"
 
 echo "H.265, 10 fps, no audio"
 OUT="$TMP/h265"; mkdir "$OUT"
@@ -118,13 +153,51 @@ echo "existing" >"$OUT/clip.mp4"
 run "--no-overwrite" 0 "${FAST[@]}" --no-overwrite -o "$OUT" "$SRC/clip.mov"
 check "--no-overwrite: file kept" "existing" "$(cat "$OUT/clip.mp4")"
 check "--no-overwrite: says skipped" "yes" "$(contains "$TMP/stdout" Skipped)"
-run "overwrite" 0 "${FAST[@]}" -o "$OUT" "$SRC/clip.mov"
-check "overwrite: file replaced" "h264" "$(probe "$OUT/clip.mp4" v:0 codec_name)"
+run "someone else's file" 0 "${FAST[@]}" -o "$OUT" "$SRC/clip.mov"
+check "someone else's file: kept" "existing" "$(cat "$OUT/clip.mp4")"
+check "someone else's file: other name used" "clip-converted.mp4 clip.mp4" "$(files "$OUT")"
+run "overwrite" 0 "${FAST[@]}" --no-audio -o "$OUT" "$SRC/clip.mov"
+check "overwrite: no extra file" "clip-converted.mp4 clip.mp4" "$(files "$OUT")"
+check "overwrite: own file replaced" "" "$(probe "$OUT/clip-converted.mp4" a:0 codec_name)"
+
+echo "Same name in two folders, saved to one"
+OUT="$TMP/same-name"; mkdir -p "$OUT" "$TMP/one" "$TMP/two"
+cp "$SRC/clip.mov" "$TMP/one/"
+ffmpeg -v error -y -i "$SRC/clip.mov" -c copy -an "$TMP/two/clip.mov"
+run "same name" 0 "${FAST[@]}" -o "$OUT" "$TMP/one" "$TMP/two"
+check "same name: both saved" "clip-converted.mp4 clip-mov.mp4" "$(files "$OUT")"
+check "same name: first" "aac" "$(probe "$OUT/clip-mov.mp4" a:0 codec_name)"
+check "same name: second" "" "$(probe "$OUT/clip-converted.mp4" a:0 codec_name)"
+
+echo "An input that has the output name of another"
+DIR="$TMP/listed"; mkdir "$DIR"
+cp "$SRC/clip.mp4" "$DIR/a.mp4"
+cp "$SRC/clip.mp4" "$DIR/a-converted.mp4"
+run "listed" 0 "${FAST[@]}" "$DIR"
+check "listed: input untouched" "$before" "$(shasum <"$DIR/a-converted.mp4")"
+check "listed: output names" "a-converted-2.mp4 a-converted-converted.mp4 a-converted.mp4 a.mp4" "$(files "$DIR")"
+
+echo "The same folder twice"
+DIR="$TMP/twice"; mkdir "$DIR"
+cp "$SRC/clip.mov" "$DIR/one.mov"
+cp "$SRC/clip.mp4" "$DIR/two.mp4"
+echo "hidden" >"$DIR/._one.mov"
+for again in "" "again" "again without replacing"; do
+    extra=()
+    if [ "$again" = "again without replacing" ]; then extra=(--no-overwrite); fi
+    run "folder $again" 0 "${FAST[@]}" ${extra[@]+"${extra[@]}"} "$DIR"
+    check "folder $again: names" "._one.mov one.mov one.mp4 two-converted.mp4 two.mp4" "$(files "$DIR")"
+done
+check "folder again without replacing: all skipped" "2" "$(grep -c Skipped "$TMP/stdout")"
+
+echo "Text on standard input"
+OUT="$TMP/stdin"; mkdir "$OUT"
+left=$(printf 'qqqq' | { "$APP" --cli "${FAST[@]}" -o "$OUT" "$SRC/clip.mov" >/dev/null 2>&1; cat; })
+check "stdin: not read" "qqqq" "$left"
 
 # start_slow: starts replacing $OUT/long.mp4 in the background and waits until
 # ffmpeg has written something. Sets $app_pid.
 start_slow() {
-    echo "existing" >"$OUT/long.mp4"
     "$APP" --cli --preset veryslow -o "$OUT" "$SRC/long.mov" >"$TMP/stdout" 2>"$TMP/stderr" &
     app_pid=$!
     local partial="$OUT/.videosmith-partial-$app_pid.mp4" tries=0
@@ -132,29 +205,34 @@ start_slow() {
     check "$1: ffmpeg writes to a partial file" "yes" "$([ -s "$partial" ] && echo yes || echo no)"
 }
 
-echo "Interrupted while replacing an existing file"
+echo "Interrupted while replacing an earlier conversion"
 OUT="$TMP/interrupted"; mkdir "$OUT"
+cp "$SRC/clip.mov" "$SRC/long.mov"
+run "before interrupting" 0 "${FAST[@]}" -o "$OUT" "$SRC/long.mov"
+existing=$(shasum <"$OUT/long.mp4")
 ffmpeg -v error -y -f lavfi -i testsrc2=size=1920x1080:rate=30:duration=20 \
     -c:v libx264 -preset ultrafast "$SRC/long.mov"
 start_slow "ffmpeg killed"
 pkill -KILL -P "$app_pid"
 wait "$app_pid"
 check "ffmpeg killed: exit code 1" "1" "$?"
-check "ffmpeg killed: existing file intact" "existing" "$(cat "$OUT/long.mp4")"
+check "ffmpeg killed: existing file intact" "$existing" "$(shasum <"$OUT/long.mp4")"
 check "ffmpeg killed: partial file removed" "long.mp4" "$(files "$OUT")"
 start_slow "app terminated"
 kill -TERM "$app_pid"
 wait "$app_pid"
 check "app terminated: exit code 143" "143" "$?"
-check "app terminated: existing file intact" "existing" "$(cat "$OUT/long.mp4")"
+check "app terminated: existing file intact" "$existing" "$(shasum <"$OUT/long.mp4")"
 check "app terminated: partial file removed" "long.mp4" "$(files "$OUT")"
 
-echo "Failed while replacing an existing file"
+echo "Failed while replacing an earlier conversion"
 OUT="$TMP/failed"; mkdir "$OUT"
-echo "existing" >"$OUT/broken.mp4"
+cp "$SRC/clip.mov" "$TMP/broken.mov"
+run "before failing" 0 "${FAST[@]}" -o "$OUT" "$TMP/broken.mov"
+existing=$(shasum <"$OUT/broken.mp4")
 echo "not a video" >"$TMP/broken.mov"
 run "failure" 1 "${FAST[@]}" -o "$OUT" "$TMP/broken.mov"
-check "failure: existing file intact" "existing" "$(cat "$OUT/broken.mp4")"
+check "failure: existing file intact" "$existing" "$(shasum <"$OUT/broken.mp4")"
 check "failure: nothing else left" "broken.mp4" "$(files "$OUT")"
 
 echo "Errors"
